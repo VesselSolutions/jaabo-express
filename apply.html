@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Driver Application | Jaabo Express</title>
+  <link rel="icon" href="assets/shield.jpg" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <header class="nav">
+    <div class="container">
+      <a href="index.html" class="brand">
+        <img src="assets/shield.jpg" alt="Jaabo Express shield logo" />
+        <div class="brand-text"><strong>JAABO EXPRESS</strong><small>Safety Oriented</small></div>
+      </a>
+      <button class="nav-toggle" aria-label="Menu" onclick="document.querySelector('.nav-links').classList.toggle('open')">☰</button>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="index.html#drivers">Positions</a>
+        <a href="https://wa.me/16127919310">Questions? WhatsApp Jafar</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="page-hero">
+    <div class="container">
+      <div class="kicker" style="color:#ff6b76">Careers · CDL-A</div>
+      <h1>Driver Employment Application</h1>
+      <p>Complete all 7 steps. Your progress saves automatically on this device. This application follows FMCSA §391.21 requirements.</p>
+    </div>
+  </div>
+
+  <div class="container app-wrap">
+    <div class="steps" id="steps"></div>
+
+    <form class="form-card" id="appForm" novalidate>
+      <div class="progress"><div id="bar"></div></div>
+
+      <!-- STEP 1: PERSONAL -->
+      <div class="step-panel" data-title="Personal">
+        <h2>Position &amp; personal information</h2>
+        <p class="lead">Tell us who you are and which position you're applying for.</p>
+        <div class="form-grid">
+          <div class="field full"><label>Position applying for <span class="req">*</span></label>
+            <div class="choice-row" data-group="position" data-required>
+              <label class="choice"><input type="radio" name="position" value="OTR Company Driver"><span>OTR Company Driver</span></label>
+              <label class="choice"><input type="radio" name="position" value="Regional Company Driver"><span>Regional Company Driver</span></label>
+              <label class="choice"><input type="radio" name="position" value="Owner Operator"><span>Owner Operator</span></label>
+              <label class="choice"><input type="radio" name="position" value="Team Driver"><span>Team Driver</span></label>
+            </div>
+            <div class="err">Choose a position</div>
+          </div>
+          <div class="field"><label>First name <span class="req">*</span></label><input name="firstName" required autocomplete="given-name"><div class="err">Required</div></div>
+          <div class="field"><label>Last name <span class="req">*</span></label><input name="lastName" required autocomplete="family-name"><div class="err">Required</div></div>
+          <div class="field"><label>Email <span class="req">*</span></label><input type="email" name="email" required autocomplete="email"><div class="err">Enter a valid email</div></div>
+          <div class="field"><label>Mobile phone <span class="req">*</span></label><input type="tel" name="phone" required autocomplete="tel" placeholder="(555) 555-5555"><div class="err">Enter a valid phone number</div></div>
+          <div class="field"><label>Date of birth <span class="req">*</span></label><input type="date" name="dob" required><div class="err">You must be at least 21 years old</div></div>
+          <div class="field"><label>Social Security Number <span class="req">*</span></label><input name="ssn" required inputmode="numeric" placeholder="XXX-XX-XXXX" maxlength="11"><div class="err">Enter a 9-digit SSN</div><div class="hint">Required by DOT for background &amp; MVR checks.</div></div>
+          <div class="field"><label>Legally authorized to work in the U.S.? <span class="req">*</span></label>
+            <select name="workAuth" required><option value="">Select…</option><option>Yes</option><option>No</option></select><div class="err">Required</div></div>
+          <div class="field"><label>How did you hear about us?</label>
+            <select name="source"><option value="">Select…</option><option>Indeed</option><option>Facebook</option><option>Driver referral</option><option>Truck / trailer ad</option><option>Google search</option><option>Other</option></select></div>
+          <div class="field"><label>Referred by (driver name)</label><input name="referral"></div>
+          <div class="field"><label>Earliest start date</label><input type="date" name="startDate"></div>
+        </div>
+      </div>
+
+      <!-- STEP 2: ADDRESS -->
+      <div class="step-panel" data-title="Address">
+        <h2>Address history</h2>
+        <p class="lead">DOT requires your residences for the past 3 years.</p>
+        <h3 class="sub-h">Current address</h3>
+        <div class="form-grid cols-4">
+          <div class="field full"><label>Street address <span class="req">*</span></label><input name="street" required autocomplete="street-address"><div class="err">Required</div></div>
+          <div class="field"><label>City <span class="req">*</span></label><input name="city" required><div class="err">Required</div></div>
+          <div class="field"><label>State <span class="req">*</span></label><select name="state" required class="state-select"></select><div class="err">Required</div></div>
+          <div class="field"><label>ZIP <span class="req">*</span></label><input name="zip" required inputmode="numeric" maxlength="10"><div class="err">Enter a valid ZIP</div></div>
+          <div class="field"><label>Lived here since <span class="req">*</span></label><input type="month" name="addrSince" required><div class="err">Required</div></div>
+        </div>
+        <h3 class="sub-h">Previous addresses (if less than 3 years at current)</h3>
+        <div id="prevAddrList"></div>
+        <button type="button" class="btn btn-ghost btn-sm" data-add="prevAddr">+ Add previous address</button>
+      </div>
+
+      <!-- STEP 3: LICENSE -->
+      <div class="step-panel" data-title="License">
+        <h2>CDL &amp; driving experience</h2>
+        <p class="lead">Information about your commercial driver's license and experience.</p>
+        <div class="form-grid cols-3">
+          <div class="field"><label>CDL number <span class="req">*</span></label><input name="cdlNumber" required><div class="err">Required</div></div>
+          <div class="field"><label>Issuing state <span class="req">*</span></label><select name="cdlState" required class="state-select"></select><div class="err">Required</div></div>
+          <div class="field"><label>Class <span class="req">*</span></label><select name="cdlClass" required><option value="">Select…</option><option>A</option><option>B</option><option>C</option></select><div class="err">Required</div></div>
+          <div class="field"><label>CDL expiration <span class="req">*</span></label><input type="date" name="cdlExp" required><div class="err">CDL must not be expired</div></div>
+          <div class="field"><label>Medical card expiration <span class="req">*</span></label><input type="date" name="medExp" required><div class="err">Medical card must not be expired</div></div>
+          <div class="field"><label>Years of CDL-A experience <span class="req">*</span></label>
+            <select name="experience" required><option value="">Select…</option><option>Less than 1 year</option><option>1–2 years</option><option>2–5 years</option><option>5–10 years</option><option>10+ years</option></select><div class="err">Required</div></div>
+          <div class="field full"><label>Endorsements</label>
+            <div class="choice-row">
+              <label class="choice"><input type="checkbox" name="endorsements" value="H – Hazmat"><span>H – Hazmat</span></label>
+              <label class="choice"><input type="checkbox" name="endorsements" value="N – Tanker"><span>N – Tanker</span></label>
+              <label class="choice"><input type="checkbox" name="endorsements" value="X – Tank/Hazmat"><span>X – Tank/Hazmat</span></label>
+              <label class="choice"><input type="checkbox" name="endorsements" value="T – Doubles/Triples"><span>T – Doubles/Triples</span></label>
+              <label class="choice"><input type="checkbox" name="endorsements" value="TWIC Card"><span>TWIC Card</span></label>
+              <label class="choice"><input type="checkbox" name="endorsements" value="Passport (Canada)"><span>Passport (Canada)</span></label>
+            </div>
+          </div>
+          <div class="field full"><label>Equipment experience</label>
+            <div class="choice-row">
+              <label class="choice"><input type="checkbox" name="equipment" value="Dry Van"><span>Dry Van</span></label>
+              <label class="choice"><input type="checkbox" name="equipment" value="Reefer"><span>Reefer</span></label>
+              <label class="choice"><input type="checkbox" name="equipment" value="Flatbed"><span>Flatbed</span></label>
+              <label class="choice"><input type="checkbox" name="equipment" value="Tanker"><span>Tanker</span></label>
+              <label class="choice"><input type="checkbox" name="equipment" value="Doubles"><span>Doubles</span></label>
+              <label class="choice"><input type="checkbox" name="equipment" value="Manual transmission"><span>Manual transmission</span></label>
+            </div>
+          </div>
+          <div class="field"><label>License ever denied, suspended or revoked? <span class="req">*</span></label>
+            <select name="suspended" required><option value="">Select…</option><option>No</option><option>Yes</option></select><div class="err">Required</div></div>
+          <div class="field"><label>Failed or refused a DOT drug/alcohol test in the past 3 years? <span class="req">*</span></label>
+            <select name="failedTest" required><option value="">Select…</option><option>No</option><option>Yes</option></select><div class="err">Required</div></div>
+          <div class="field"><label>Other licenses held in past 3 years?</label><input name="otherLicenses" placeholder="State, number, class"></div>
+          <div class="field full"><label>If you answered "Yes" to any question above, please explain</label><textarea name="licenseExplain"></textarea></div>
+        </div>
+      </div>
+
+      <!-- STEP 4: EMPLOYMENT -->
+      <div class="step-panel" data-title="Employment">
+        <h2>Employment history</h2>
+        <p class="lead">List all employers for the past 3 years, plus any commercial driving jobs for the past 10 years. Include gaps of more than 30 days (unemployed, school, etc.).</p>
+        <div id="employerList"></div>
+        <button type="button" class="btn btn-ghost btn-sm" data-add="employer">+ Add employer</button>
+      </div>
+
+      <!-- STEP 5: SAFETY RECORD -->
+      <div class="step-panel" data-title="Safety">
+        <h2>Accidents &amp; traffic violations</h2>
+        <p class="lead">Past 3 years, in any vehicle. Please be complete — we verify with your MVR and PSP report.</p>
+        <h3 class="sub-h">Accidents</h3>
+        <label class="consent" style="margin-bottom:14px"><input type="checkbox" name="noAccidents" value="yes" checked> I have had no accidents in the past 3 years.</label>
+        <div id="accidentWrap" style="display:none">
+          <div id="accidentList"></div>
+          <button type="button" class="btn btn-ghost btn-sm" data-add="accident">+ Add accident</button>
+        </div>
+        <h3 class="sub-h">Moving violations / convictions</h3>
+        <label class="consent" style="margin-bottom:14px"><input type="checkbox" name="noViolations" value="yes" checked> I have had no moving violations in the past 3 years.</label>
+        <div id="violationWrap" style="display:none">
+          <div id="violationList"></div>
+          <button type="button" class="btn btn-ghost btn-sm" data-add="violation">+ Add violation</button>
+        </div>
+      </div>
+
+      <!-- STEP 6: DOCUMENTS -->
+      <div class="step-panel" data-title="Documents">
+        <h2>Upload documents</h2>
+        <p class="lead">Snap a clear photo with your phone or upload a scan. JPG, PNG or PDF, up to 10 MB each.</p>
+        <div class="form-grid">
+          <div class="field"><label>CDL — front <span class="req">*</span></label><div class="upload" data-doc="cdlFront" data-required></div></div>
+          <div class="field"><label>CDL — back <span class="req">*</span></label><div class="upload" data-doc="cdlBack" data-required></div></div>
+          <div class="field"><label>DOT medical card <span class="req">*</span></label><div class="upload" data-doc="medCard" data-required></div></div>
+          <div class="field"><label>Social Security card</label><div class="upload" data-doc="ssnCard"></div></div>
+          <div class="field"><label>Motor Vehicle Record (MVR)</label><div class="upload" data-doc="mvr"></div></div>
+          <div class="field"><label>Other (TWIC, hazmat, resume, DD-214…)</label><div class="upload" data-doc="other"></div></div>
+        </div>
+      </div>
+
+      <!-- STEP 7: REVIEW & SIGN -->
+      <div class="step-panel" data-title="Sign">
+        <h2>Review, authorize &amp; sign</h2>
+        <p class="lead">Check your information, then sign to submit.</p>
+        <div id="review"></div>
+
+        <h3 class="sub-h">Authorizations</h3>
+        <div style="display:grid;gap:12px">
+          <label class="consent" data-required><input type="checkbox" name="cAccurate" value="yes"> I certify that this application was completed by me and that all entries and information in it are true and complete to the best of my knowledge.</label>
+          <label class="consent" data-required><input type="checkbox" name="cFcra" value="yes"> I authorize Jaabo Express to obtain consumer reports, including my Motor Vehicle Record, in accordance with the Fair Credit Reporting Act.</label>
+          <label class="consent" data-required><input type="checkbox" name="cPsp" value="yes"> I authorize Jaabo Express to access my FMCSA Pre-Employment Screening Program (PSP) report and to contact previous employers per 49 CFR §391.23.</label>
+          <label class="consent" data-required><input type="checkbox" name="cClearinghouse" value="yes"> I consent to a full query of the FMCSA Drug &amp; Alcohol Clearinghouse and to pre-employment drug testing.</label>
+          <label class="consent"><input type="checkbox" name="cSms" value="yes"> Text me about my application status. (Optional)</label>
+        </div>
+
+        <h3 class="sub-h">Electronic signature</h3>
+        <div class="form-grid">
+          <div class="field"><label>Type your full legal name <span class="req">*</span></label><input name="sigName" required><div class="err">Required</div></div>
+          <div class="field"><label>Date</label><input name="sigDate" readonly></div>
+          <div class="field full"><label>Draw your signature <span class="req">*</span></label>
+            <canvas class="signature-pad" id="sigPad"></canvas>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px">
+              <span class="hint">Use your mouse or finger.</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="sigClear">Clear</button>
+            </div>
+            <div class="err" id="sigErr">Please sign above</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUCCESS -->
+      <div class="step-panel" data-success>
+        <div class="success">
+          <div class="check">✓</div>
+          <h2>Application submitted!</h2>
+          <p class="lead" style="margin:0 auto 10px">Thank you, <b id="okName"></b>. A Jaabo Express recruiter will review your application and contact you within 1 business day.</p>
+          <p class="hint">Reference #: <b id="okRef"></b></p>
+          <div style="display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap">
+            <a href="index.html" class="btn btn-navy">Back to home</a>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="wizard-nav" id="wizNav">
+        <button type="button" class="btn btn-ghost" id="prevBtn">← Back</button>
+        <button type="button" class="btn btn-red" id="nextBtn">Continue →</button>
+      </div>
+    </form>
+  </div>
+
+  <footer style="padding-top:0">
+    <div class="container">
+      <div class="foot-bottom" style="margin-top:0">
+        <span>© <span id="yr"></span> Jaabo Express LLC · USDOT #4209336 · MC #1625233</span>
+        <span>Equal Opportunity Employer</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Templates for repeating sections -->
+  <template id="tpl-prevAddr">
+    <div class="repeat-item">
+      <h4>Previous address</h4><button type="button" class="remove-btn">Remove</button>
+      <div class="form-grid cols-4">
+        <div class="field full"><label>Street <span class="req">*</span></label><input data-k="street" required><div class="err">Required</div></div>
+        <div class="field"><label>City <span class="req">*</span></label><input data-k="city" required><div class="err">Required</div></div>
+        <div class="field"><label>State <span class="req">*</span></label><select data-k="state" required class="state-select"></select><div class="err">Required</div></div>
+        <div class="field"><label>From</label><input type="month" data-k="from"></div>
+        <div class="field"><label>To</label><input type="month" data-k="to"></div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-employer">
+    <div class="repeat-item">
+      <h4>Employer</h4><button type="button" class="remove-btn">Remove</button>
+      <div class="form-grid cols-3">
+        <div class="field"><label>Company name <span class="req">*</span></label><input data-k="company" required><div class="err">Required</div></div>
+        <div class="field"><label>Position <span class="req">*</span></label><input data-k="position" required placeholder="e.g. OTR Driver"><div class="err">Required</div></div>
+        <div class="field"><label>Phone</label><input data-k="phone" type="tel"></div>
+        <div class="field"><label>City, State</label><input data-k="location"></div>
+        <div class="field"><label>From <span class="req">*</span></label><input type="month" data-k="from" required><div class="err">Required</div></div>
+        <div class="field"><label>To</label><input type="month" data-k="to"><div class="hint">Leave blank if current</div></div>
+        <div class="field"><label>Subject to FMCSRs? <span class="req">*</span></label><select data-k="fmcsr" required><option value="">Select…</option><option>Yes</option><option>No</option></select><div class="err">Required</div></div>
+        <div class="field"><label>Safety-sensitive (drug tested)? <span class="req">*</span></label><select data-k="tested" required><option value="">Select…</option><option>Yes</option><option>No</option></select><div class="err">Required</div></div>
+        <div class="field"><label>Reason for leaving</label><input data-k="reason"></div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-accident">
+    <div class="repeat-item">
+      <h4>Accident</h4><button type="button" class="remove-btn">Remove</button>
+      <div class="form-grid cols-4">
+        <div class="field"><label>Date <span class="req">*</span></label><input type="date" data-k="date" required><div class="err">Required</div></div>
+        <div class="field"><label>Location</label><input data-k="location"></div>
+        <div class="field"><label>Injuries</label><input type="number" min="0" data-k="injuries" value="0"></div>
+        <div class="field"><label>Fatalities</label><input type="number" min="0" data-k="fatalities" value="0"></div>
+        <div class="field full"><label>Description <span class="req">*</span></label><input data-k="description" required><div class="err">Required</div></div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tpl-violation">
+    <div class="repeat-item">
+      <h4>Violation</h4><button type="button" class="remove-btn">Remove</button>
+      <div class="form-grid cols-3">
+        <div class="field"><label>Date <span class="req">*</span></label><input type="date" data-k="date" required><div class="err">Required</div></div>
+        <div class="field"><label>Location</label><input data-k="location"></div>
+        <div class="field"><label>Charge <span class="req">*</span></label><input data-k="charge" required placeholder="e.g. Speeding 10 over"><div class="err">Required</div></div>
+        <div class="field"><label>Penalty</label><input data-k="penalty"></div>
+        <div class="field"><label>Commercial vehicle?</label><select data-k="cmv"><option>No</option><option>Yes</option></select></div>
+      </div>
+    </div>
+  </template>
+
+  <script src="config.js"></script>
+  <script src="apply.js"></script>
+</body>
+</html>

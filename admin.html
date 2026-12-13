@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Submissions | Jaabo Express</title>
+  <link rel="icon" href="assets/shield.jpg" />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .tabs { display: flex; gap: 6px; border-bottom: 2px solid var(--line); margin-bottom: 20px; }
+    .tabs button { background: none; border: 0; padding: 12px 18px; font: inherit; font-weight: 700; color: var(--muted); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+    .tabs button.active { color: var(--navy); border-color: var(--red); }
+    .login { max-width: 420px; margin: 70px auto; }
+    .loading { text-align: center; padding: 50px; color: var(--muted); }
+  </style>
+</head>
+<body style="background:var(--bg)">
+  <header class="nav">
+    <div class="container">
+      <a href="index.html" class="brand">
+        <img src="assets/shield.jpg" alt="Jaabo Express shield logo" />
+        <div class="brand-text"><strong>JAABO EXPRESS</strong><small>Submissions</small></div>
+      </a>
+      <nav class="nav-links" style="display:flex">
+        <a href="index.html">Website</a>
+        <a href="#" id="logout" style="display:none">Log out</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Login -->
+  <div class="container" id="loginView">
+    <form class="form-card login" id="loginForm">
+      <div class="kicker">Staff only</div>
+      <h2 style="margin:6px 0 18px">View submissions</h2>
+      <div class="field"><label>Passcode</label><input id="pass" type="password" autocomplete="current-password" required><div class="err" id="loginErr">Wrong passcode</div></div>
+      <button class="btn btn-red" style="width:100%;margin-top:16px">Log in</button>
+    </form>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="container" id="dash" style="padding:40px 0 80px;display:none">
+    <div style="display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:12px;margin-bottom:18px">
+      <div><div class="kicker">Jaabo Express</div><h2 style="margin:4px 0 0">Submissions</h2></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <select id="filter" class="btn btn-ghost btn-sm" style="font-weight:600"><option value="">All statuses</option><option value="new">New</option><option value="review">In review</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select>
+        <button class="btn btn-ghost btn-sm" id="refresh">↻ Refresh</button>
+        <button class="btn btn-ghost btn-sm" id="export">Export CSV</button>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="active" data-tab="apps">Driver applications <span id="cApps"></span></button>
+      <button data-tab="quotes">Quote requests <span id="cQuotes"></span></button>
+    </div>
+    <div id="tab-apps" style="overflow-x:auto">
+      <table class="apps">
+        <thead><tr><th>Ref #</th><th>Applicant</th><th>Position</th><th>CDL</th><th>Experience</th><th>Submitted</th><th>Status</th><th></th></tr></thead>
+        <tbody id="rows"><tr><td colspan="8" class="loading">Loading…</td></tr></tbody>
+      </table>
+    </div>
+    <div id="tab-quotes" style="overflow-x:auto;display:none">
+      <table class="apps">
+        <thead><tr><th>Company</th><th>Contact</th><th>Lane</th><th>Equipment</th><th>Pickup</th><th>Notes</th><th>Received</th><th></th></tr></thead>
+        <tbody id="qrows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="modal" id="modal"><div class="modal-box" id="modalBox"></div></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="config.js"></script>
+  <script>
+    const $ = s => document.querySelector(s);
+    const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const STATUS = { new: "New", review: "In review", approved: "Approved", rejected: "Rejected" };
+    const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 3000); };
+    let pass = sessionStorage.getItem("je_pass") || "", apps = [], quotes = [];
+
+    async function api(action, extra = {}) {
+      const res = await fetch(JE_API + "/jaabo-admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passcode: pass, action, ...extra }) });
+      const out = await res.json().catch(() => ({}));
+      if (res.status === 401) { logout(); throw new Error("Wrong passcode"); }
+      if (!res.ok) throw new Error(out.error || "Request failed");
+      return out;
+    }
+
+    function logout() { sessionStorage.removeItem("je_pass"); pass = ""; $("#dash").style.display = "none"; $("#loginView").style.display = ""; $("#logout").style.display = "none"; }
+    $("#logout").onclick = e => { e.preventDefault(); logout(); };
+
+    $("#loginForm").onsubmit = async e => {
+      e.preventDefault();
+      pass = $("#pass").value; const btn = e.target.querySelector("button"); btn.disabled = true; btn.textContent = "Checking…";
+      try { await api("login"); sessionStorage.setItem("je_pass", pass); showDash(); }
+      catch { $("#pass").closest(".field").classList.add("invalid"); }
+      btn.disabled = false; btn.textContent = "Log in";
+    };
+
+    function showDash() { $("#loginView").style.display = "none"; $("#dash").style.display = ""; $("#logout").style.display = ""; load(); }
+
+    async function load() {
+      try { ({ apps, quotes } = await api("list")); render(); }
+      catch (e) { toast(e.message); }
+    }
+
+    function render() {
+      const f = $("#filter").value, list = apps.filter(a => !f || a.status === f);
+      $("#cApps").textContent = `(${apps.length})`; $("#cQuotes").textContent = `(${quotes.length})`;
+      $("#rows").innerHTML = list.length ? list.map(a => {
+        const medSoon = a.med_exp && (new Date(a.med_exp) - new Date()) / 864e5 < 60;
+        return `<tr>
+          <td><b>${esc(a.ref)}</b></td>
+          <td><b>${esc(a.first_name)} ${esc(a.last_name)}</b><br><span class="hint">${esc(a.phone)} · ${esc(a.email)}</span></td>
+          <td>${esc(a.position)}</td>
+          <td>Class ${esc(a.cdl_class)} · ${esc(a.cdl_state)}${medSoon ? '<br><span class="status new">Med card &lt; 60 days</span>' : ""}</td>
+          <td>${esc(a.experience)}</td>
+          <td>${new Date(a.created_at).toLocaleString()}</td>
+          <td><span class="status ${a.status}">${STATUS[a.status]}</span></td>
+          <td><button class="btn btn-navy btn-sm" data-open="${a.id}">View</button></td>
+        </tr>`;
+      }).join("") : `<tr><td colspan="8" class="loading">No driver applications yet.</td></tr>`;
+      $("#rows").querySelectorAll("[data-open]").forEach(b => b.onclick = () => openApp(b.dataset.open));
+
+      $("#qrows").innerHTML = quotes.length ? quotes.map(q => { const d = q.data; return `<tr>
+          <td><b>${esc(d.company)}</b></td>
+          <td>${esc(d.name)}<br><span class="hint">${esc(d.phone)} · ${esc(d.email)}</span></td>
+          <td>${esc(d.origin)} → ${esc(d.dest)}</td><td>${esc(d.equipment)}</td><td>${esc(d.date)}</td>
+          <td style="max-width:260px">${esc(d.notes)}</td><td>${new Date(q.created_at).toLocaleString()}</td>
+          <td><button class="btn btn-ghost btn-sm" data-delq="${q.id}" style="color:var(--red)">Delete</button></td></tr>`; }).join("")
+        : `<tr><td colspan="8" class="loading">No quote requests yet.</td></tr>`;
+      $("#qrows").querySelectorAll("[data-delq]").forEach(b => b.onclick = async () => {
+        if (!confirm("Delete this quote request? This cannot be undone.")) return;
+        await api("deleteQuote", { id: b.dataset.delq }); toast("Deleted"); load();
+      });
+    }
+
+    async function openApp(id) {
+      $("#modalBox").innerHTML = '<div class="loading">Loading application…</div>'; $("#modal").classList.add("open");
+      let a; try { ({ app: a } = await api("get", { id })); } catch (e) { $("#modalBox").innerHTML = `<div class="loading">${esc(e.message)}</div>`; return; }
+      const d = a.data;
+      const dl = rows => `<dl style="display:grid;grid-template-columns:210px 1fr;gap:5px 14px;margin:0 0 6px;font-size:14px">${rows.filter(r => r[1]).map(([k, v]) => `<dt style="color:var(--muted)">${k}</dt><dd style="margin:0;font-weight:600">${esc(v)}</dd>`).join("")}</dl>`;
+      const docLabel = k => ({ cdlFront: "CDL front", cdlBack: "CDL back", medCard: "Medical card", ssnCard: "SS card", mvr: "MVR", other: "Other" }[k] || k);
+      const docsHtml = Object.entries(a.docs || {}).map(([k, v]) => `<div class="doc">${v.url && v.type.startsWith("image/") ? `<a href="${esc(v.url)}" target="_blank"><img src="${esc(v.url)}"></a>` : `<div class="pdf">${v.type.includes("pdf") ? "PDF" : "FILE"}</div>`}<b>${docLabel(k)}</b><br><span class="hint">${esc(v.name)}</span>${v.url ? `<br><a href="${esc(v.url)}" target="_blank" style="color:var(--red);font-weight:700;font-size:12.5px">Open / download</a>` : ""}</div>`).join("") || '<p class="hint">No documents.</p>';
+      $("#modalBox").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:start;gap:12px;flex-wrap:wrap">
+          <div><div class="kicker">${esc(a.ref)} · ${esc(d.position)}</div><h2 style="margin:4px 0">${esc(d.firstName)} ${esc(d.lastName)}</h2>
+          <span class="hint">Submitted ${new Date(a.created_at).toLocaleString()}</span></div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="st" class="btn btn-ghost btn-sm">${Object.entries(STATUS).map(([k, v]) => `<option value="${k}" ${k === a.status ? "selected" : ""}>${v}</option>`).join("")}</select>
+            <button class="btn btn-ghost btn-sm" id="closeM">Close ✕</button>
+          </div>
+        </div>
+        <h3 class="sub-h">Contact &amp; personal</h3>
+        ${dl([["Phone", d.phone], ["Email", d.email], ["Date of birth", d.dob], ["SSN", d.ssn ? "•••-••-" + d.ssn.slice(-4) : ""], ["Work authorized", d.workAuth], ["Address", `${d.street}, ${d.city}, ${d.state} ${d.zip}`], ["At address since", d.addrSince], ["Previous addresses", (d.prevAddresses || []).map(p => `${p.street}, ${p.city} ${p.state} (${p.from || "?"}–${p.to || "?"})`).join(" | ")], ["Heard about us", d.source], ["Referral", d.referral], ["Earliest start", d.startDate]])}
+        <h3 class="sub-h">License &amp; experience</h3>
+        ${dl([["CDL", `${d.cdlNumber} · ${d.cdlState} · Class ${d.cdlClass}`], ["CDL expires", d.cdlExp], ["Medical card expires", d.medExp], ["Experience", d.experience], ["Endorsements", (d.endorsements || []).join(", ") || "None"], ["Equipment", (d.equipment || []).join(", ")], ["Suspended / revoked", d.suspended], ["Failed DOT test (3 yrs)", d.failedTest], ["Other licenses", d.otherLicenses], ["Explanation", d.licenseExplain]])}
+        <h3 class="sub-h">Employment history</h3>
+        ${(d.employers || []).map(e => dl([["Company", e.company], ["Position", e.position], ["Dates", `${e.from || "?"} → ${e.to || "present"}`], ["Location", e.location], ["Phone", e.phone], ["FMCSR / drug tested", `${e.fmcsr || "-"} / ${e.tested || "-"}`], ["Reason for leaving", e.reason]]) + '<hr style="border:0;border-top:1px dashed var(--line)">').join("")}
+        <h3 class="sub-h">Safety record (3 years)</h3>
+        ${dl([["Accidents", d.accidents?.length ? d.accidents.map(x => `${x.date} ${x.location || ""}: ${x.description} (inj ${x.injuries || 0}, fat ${x.fatalities || 0})`).join(" | ") : "None"], ["Violations", d.violations?.length ? d.violations.map(x => `${x.date}: ${x.charge}${x.cmv === "Yes" ? " (CMV)" : ""}`).join(" | ") : "None"]])}
+        <h3 class="sub-h">Documents</h3>
+        <div class="doc-grid">${docsHtml}</div>
+        <h3 class="sub-h">Signature &amp; consents</h3>
+        ${dl([["Signed name", d.sigName], ["Signed date", d.sigDate], ["FCRA / PSP / Clearinghouse", [d.cFcra, d.cPsp, d.cClearinghouse].every(Boolean) ? "All authorized ✓" : "Incomplete"], ["SMS opt-in", d.cSms ? "Yes" : "No"]])}
+        ${a.signature && a.signature.startsWith("data:image/") ? `<img src="${esc(a.signature)}" style="max-width:360px;border:1px solid var(--line);border-radius:8px;background:#fff">` : ""}
+        <div style="display:flex;justify-content:space-between;margin-top:26px;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" style="color:var(--red)" id="delA">Delete application</button>
+          <button class="btn btn-navy btn-sm" onclick="window.print()">Print / Save PDF</button>
+        </div>`;
+      $("#closeM").onclick = closeModal;
+      $("#st").onchange = async e => { await api("status", { id, status: e.target.value }); apps.find(x => x.id === id).status = e.target.value; render(); toast("Status updated"); };
+      $("#delA").onclick = async () => { if (!confirm("Delete this application and its documents? This cannot be undone.")) return; await api("delete", { id }); closeModal(); toast("Deleted"); load(); };
+    }
+    function closeModal() { $("#modal").classList.remove("open"); }
+    $("#modal").onclick = e => { if (e.target.id === "modal") closeModal(); };
+    $("#filter").onchange = render;
+    $("#refresh").onclick = load;
+    document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+      document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("active", x === b));
+      $("#tab-apps").style.display = b.dataset.tab === "apps" ? "" : "none";
+      $("#tab-quotes").style.display = b.dataset.tab === "quotes" ? "" : "none";
+    });
+
+    $("#export").onclick = () => {
+      if (!apps.length) return toast("Nothing to export");
+      const cols = ["Ref", "Status", "Submitted", "First", "Last", "Phone", "Email", "Position", "CDL State", "Class", "CDL Exp", "Med Exp", "Experience", "City", "State"];
+      const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = [cols.join(",")].concat(apps.map(a => [a.ref, a.status, a.created_at, a.first_name, a.last_name, a.phone, a.email, a.position, a.cdl_state, a.cdl_class, a.cdl_exp, a.med_exp, a.experience, a.city, a.state].map(q).join(","))).join("\n");
+      Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: "jaabo-driver-applications.csv" }).click();
+    };
+
+    if (pass) api("login").then(showDash).catch(() => {});
+  </script>
+</body>
+</html>
